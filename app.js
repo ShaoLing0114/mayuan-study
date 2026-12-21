@@ -1,4 +1,5 @@
 'use strict'
+const auth=window.MayuanAuth,account=auth?.current(),storageScope=account?'u.'+account.id+'.':'guest.'
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],main=$('main'),dialog=$('dialog')
 const chapters=['导论','世界的物质性及发展规律','实践与认识及其发展规律','人类社会及其发展规律','资本主义的本质及规律','资本主义的发展及其趋势','社会主义的发展及其规律','共产主义崇高理想及其最终实现']
 const labels=['导论','第一章','第二章','第三章','第四章','第五章','第六章','第七章'],types=['单选题','多选题','判断题','填空题'],abc='ABCDEFGH'
@@ -20,8 +21,8 @@ function btn(a,t,c='',extra=''){return `<button data-act="${a}" class="${c}" ${e
 let timer
 function toast(t){$('#toast').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',3600)}
 function pop(title,s){$('#modal').innerHTML=`<div class="line"><h2>${title}</h2>${btn('close','×','x','aria-label="关闭"')}</div>${s}`;if(!dialog.open)dialog.showModal();dialog.scrollTop=0}
-const get=(k,f)=>{try{return JSON.parse(localStorage.getItem('my3'+k))??f}catch{return f}}
-function save(k,v){try{localStorage.setItem('my3'+k,JSON.stringify(v));return true}catch{toast('本地存储空间不足或不可用，记录未保存');return false}}
+const get=(k,f)=>{try{return JSON.parse(localStorage.getItem('my3'+storageScope+k))??f}catch{return f}}
+function save(k,v){try{localStorage.setItem('my3'+storageScope+k,JSON.stringify(v));return true}catch{toast('本地存储空间不足或不可用，记录未保存');return false}}
 let banks=get('banks',[]),bid=get('active','base'),historyMap=get('history',{}),session=get('session',null),tab=0,bank,items,names,staged,mode='count',paperTypes=[10,5,5,0]
 function loadBank(){
  bank=banks.find(b=>b.id===bid)
@@ -34,15 +35,17 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(Mat
 const tabs=['章节练习','题型练习','随机组卷','错题本']
 function nav(){
  $('nav').innerHTML=tabs.map((t,i)=>btn('tab:'+i,t,i===tab?'active':'')).join('')
- $('#tools').innerHTML=btn('banks',ic('upload')+'<span>题库管理</span>','tool','aria-label="题库管理"')+btn('api',ic('gear'),'tool','aria-label="模型设置" title="模型设置"')
+ const initial=e([...account.username][0]||'学')
+ $('#tools').innerHTML=btn('account',`<span class="avatar" aria-hidden="true">${initial}</span><span class="account-name">${e(account.username)}</span>`,'tool account-tool',`aria-label="我的账号：${e(account.username)}" title="我的账号"`)+btn('banks',ic('upload')+'<span>题库管理</span>','tool','aria-label="题库管理"')+btn('api',ic('gear'),'tool','aria-label="模型设置" title="模型设置"')
 }
 function home(t=0){
  tab=t;nav();dialog.close();scrollTo(0,0)
  let done=count(items,'done'),right=count(items,'ok'),ratio=Math.round(100*done/items.length),resume=session?.bid===bid&&!session.finished
  const title=bank?e(bank.name):'马克思主义基本原理'
  let hero=`<section class="hero">
- <div class="sun"></div><div class="portraits"><i></i><i></i></div><div class="ridges"></div>
- <div class="intro"><div class="kicker"><b>★</b> 马 原 研 习 社　 /　 ${bank?'自建题库':'课程题库'}</div>
+ <div class="hero-rays" aria-hidden="true"></div><div class="hero-calligraphy" aria-hidden="true"><span>实</span><span>事</span><span>求</span><span>是</span></div><div class="sun" aria-hidden="true"></div><div class="portraits" aria-hidden="true"><i></i><i></i></div><div class="ridges" aria-hidden="true"></div>
+ <div class="hero-seal" aria-hidden="true"><span>求</span><span>是</span></div>
+ <div class="intro"><div class="kicker"><b>★</b> 马原研习社 <i></i> ${bank?'自建题库':'真理之光 · 课程题库'}</div>
  <h1>${title}</h1><p>${names.length} 个章节　·　${new Set(items.map(q=>q.type)).size} 种题型　·　共 ${items.length} 道题</p>
  ${btn(resume?'resume':'quick',(resume?'继续上次练习':'开始练习')+ic('arrow'),'cream')}
  </div></section>`
@@ -190,7 +193,7 @@ function settings(){
  <label>接口根地址<input id="base" value="${e(cfg.base)}" placeholder="https://…/v1"></label>
  <label>模型 ID<input id="model" value="${e(cfg.model)}"></label>
  <label>API Key<input id="key" type="password" autocomplete="off" placeholder="仅在本次页面中使用"></label>
- <p>密钥仅保存在页面内存，刷新即清除。仅在可信设备和地址使用个人限额密钥。若浏览器跨域受限，请用资源包内的本地启动器。</p>
+ <p>密钥仅保存在页面内存，刷新即清除。仅在可信设备和地址使用个人限额密钥。若浏览器跨域受限，可改用允许跨域的服务或自有本地转发，切勿使用公共代理。</p>
  <div class="actions">${btn('clearKey','清除密钥','outline')}${btn('saveKey','本次使用','primary')}</div>`)
  $('#key').value=cfg.key;$('#base').readOnly=cfg.provider!=='自定义兼容接口'
  $('#provider').onchange=ev=>{let [base,model]=providers[ev.target.value];$('#base').value=base;$('#base').readOnly=!!base;$('#model').value=model;$('#key').value=''}
@@ -204,13 +207,54 @@ async function explain(){
  let response=await fetch(local?'/api/explain':cfg.base+'/chat/completions',{method:'POST',credentials:'omit',redirect:'error',headers:{'Content-Type':'application/json',Authorization:'Bearer '+cfg.key},body:JSON.stringify(local?{base:cfg.base,payload}:payload),signal:AbortSignal.timeout(90000)})
  if(!response.ok)throw Error('HTTP '+response.status+'，请检查密钥、额度及模型名称')
  let data=await response.json();box.textContent=data.choices?.[0]?.message?.content||'未收到有效解析，请核对接口格式。'
- }catch(err){box.textContent='请求失败。'+(err.message.startsWith('HTTP')?err.message:'请检查网络、服务商跨域限制或改用本地启动器。')}
+ }catch(err){box.textContent='请求失败。'+(err.message.startsWith('HTTP')?err.message:'请检查网络、服务商跨域限制或改用其他可用接口。')}
  finally{b.disabled=false}
+}
+function accountUI(){
+ const created=new Date(account.createdAt).toLocaleDateString('zh-CN'),done=count(items,'done'),right=count(items,'ok')
+ pop('我的账号',`<div class="profile-card"><span class="profile-avatar" aria-hidden="true">${e([...account.username][0]||'学')}</span><div><h3>${e(account.username)}</h3><p>本机独立账号 · 创建于 ${created}</p></div><span class="profile-seal">本机</span></div>
+ <div class="profile-stats"><div><b>${done}</b><span>已练题数</span></div><div><b>${done?Math.round(100*right/done)+'%':'—'}</b><span>正确率</span></div><div><b>${banks.length}</b><span>自建题库</span></div></div>
+ <div class="profile-note"><b>此账号的学习数据独立保存</b><p>学习进度、错题、收藏、进行中的练习和自建题库都只属于「${e(account.username)}」，不会与其他本机账号混用，也不会由本站上传云端。</p></div>
+ <p class="profile-warning">账号用于在同一浏览器区分学习记录，不能跨设备同步，也不是服务器级安全保护；请勿使用重要账号的密码。</p>
+ <div class="actions profile-actions">${btn('password','修改密码','outline')}${btn('account-switch','切换账号','outline')}</div>
+ <hr><div class="profile-bottom">${btn('account-logout','退出登录','primary')}${btn('account-delete','删除本机账号','text danger-text')}</div>`)
+}
+function passwordUI(){
+ pop('修改密码',`<p>修改后立即生效，学习数据不会受到影响。请牢记新密码，本机账号没有云端找回渠道。</p>
+ <label>当前密码<input id="pwOld" type="password" maxlength="128" autocomplete="current-password"></label>
+ <label>新密码<input id="pwNew" type="password" maxlength="128" autocomplete="new-password" placeholder="至少 6 位"></label>
+ <label>确认新密码<input id="pwAgain" type="password" maxlength="128" autocomplete="new-password"></label>
+ <p class="form-error" id="pwError" role="alert" aria-live="polite"></p>
+ <div class="actions">${btn('pw-save','保存新密码','primary')}${btn('account','返回账号中心','outline')}</div>`)
+}
+async function savePassword(){
+ const oldPw=$('#pwOld').value,newPw=$('#pwNew').value,again=$('#pwAgain').value,box=$('#pwError')
+ if(!oldPw||!newPw)return box.textContent='请填写当前密码和新密码'
+ try{await auth.changePassword(oldPw,newPw,again);dialog.close();toast('密码已更新，请牢记新密码')}
+ catch(err){box.textContent=err?.message||'密码修改失败'}
+}
+function deleteAccountUI(){
+ pop('删除本机账号',`<div class="delete-warning"><b>此操作不可撤销</b><p>将永久删除账号「${e(account.username)}」以及它名下的学习进度、错题、收藏、进行中的练习和自建题库。其他本机账号不受影响。</p></div>
+ <label>输入当前密码确认<input id="deletePassword" type="password" maxlength="128" autocomplete="current-password"></label>
+ <p class="form-error" id="deleteError" role="alert" aria-live="polite"></p>
+ <div class="actions">${btn('account','取消','outline')}${btn('account-delete-confirm','永久删除','danger')}</div>`)
+}
+async function deleteAccount(){
+ const box=$('#deleteError'),password=$('#deletePassword').value
+ if(!password)return box.textContent='请输入当前密码'
+ try{await auth.removeAccount(password)}
+ catch(err){box.textContent=err?.message||'账号删除失败'}
 }
 document.addEventListener('click',ev=>{
  let el=ev.target.closest('[data-act]');if(!el||el.disabled)return
  let [a,v]=el.dataset.act.split(':'),i=+v,s=session
  if(a==='close')return dialog.close()
+ if(a==='account')return accountUI()
+ if(a==='password')return passwordUI()
+ if(a==='pw-save')return savePassword()
+ if(a==='account-logout'||a==='account-switch'){dialog.close();return auth.logout(a==='account-switch'?'已退出当前账号，可登录或创建其他本机账号':'已退出登录，学习记录仍独立保存在本机')}
+ if(a==='account-delete')return deleteAccountUI()
+ if(a==='account-delete-confirm')return deleteAccount()
  if(a==='home')return home()
  if(a==='tab')return home(i)
  if(a==='group')return selectGroup(i)
@@ -266,5 +310,4 @@ document.addEventListener('click',ev=>{
 })
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='fill')$('[data-act=submit]')?.click()})
 dialog.addEventListener('close',()=>{if(!dialog.open)$('#modal').innerHTML=''})
-home()
-
+if(account){home();const flash=auth.takeFlash();if(flash)toast(flash)}

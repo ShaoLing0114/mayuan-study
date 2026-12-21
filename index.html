@@ -1,8 +1,41 @@
-<!doctype html><html lang="zh-CN"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#921b1b">
-<title>马原研习社 · 马克思主义基本原理题库</title>
-<link rel="stylesheet" href="./style.css"><link rel="icon" href="./assets/book.svg"></head>
-<body><header><div class="wrap bar"><button class="brand" data-act="home"><img src="./assets/book.svg" alt="">马原研习社</button><nav></nav><div id="tools"></div></div></header>
-<main class="wrap"></main><footer class="wrap"><span>马原研习社　·　学习记录仅保存在本机</span><button data-act="refs">参考书目与资料来源 ↗</button></footer>
-<dialog><div id="modal"></div></dialog><div id="toast" role="status"></div>
-<script src="assets/fflate.js"></script><script src="bank.js"></script><script src="import.js"></script><script src="app.js"></script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#7f1519">
+  <meta name="description" content="马原研习社：本机独立账号、数据分号保存的马克思主义基本原理刷题网站，内置 981 道练习题。">
+  <title>马原研习社 · 马克思主义基本原理题库</title>
+  <link rel="preload" href="./assets/mashanzheng-brush.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="icon" href="./assets/book.svg">
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <button class="brand" data-act="home" aria-label="马原研习社首页">
+        <span class="brand-seal" aria-hidden="true">研</span>
+        <span class="brand-name"><strong>马原研习社</strong><small>学而时习 · 知行合一</small></span>
+      </button>
+      <nav aria-label="主要导航"></nav>
+      <div id="tools"></div>
+    </div>
+  </header>
+  <main class="wrap"></main>
+  <footer class="wrap">
+    <span>马原研习社　·　本机账号　·　一人一份学习记录</span>
+    <button data-act="refs">参考书目与资料来源 ↗</button>
+  </footer>
+  <div id="accountGate" class="account-gate" hidden></div>
+  <dialog><div id="modal"></div></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <noscript><div class="noscript">马原研习社需要启用 JavaScript 才能创建本机账号和刷题，请在浏览器设置中允许 JavaScript 后刷新。</div></noscript>
+  <script src="assets/fflate.js"></script>
+  <script src="bank.js"></script>
+  <script src="import.js"></script>
+  <script src="auth.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
